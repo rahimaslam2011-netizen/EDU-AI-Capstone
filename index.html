@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EDU AI</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        body { background-color: #0B0B0F; color: #E2E8F0; font-family: 'Inter', sans-serif; }
+        .capsule { border-radius: 9999px; }
+        select option, select optgroup { background-color: #12121A; color: #E2E8F0; }
+    </style>
+</head>
+<body class="h-screen w-screen flex relative overflow-hidden">
+
+    <div id="login-screen" class="fixed inset-0 bg-[#0B0B0F] z-[100] flex flex-col items-center justify-center p-6 transition-all duration-700 ease-in-out">
+        <div class="max-w-md w-full bg-[#12121A] border border-teal-950 p-8 rounded-3xl shadow-2xl text-center space-y-6">
+            <div>
+                <h1 class="text-4xl font-black tracking-wider text-teal-500 mb-2">EDU AI</h1>
+                <p class="text-sm text-gray-400">Enter your credentials to initialize the global learning engine.</p>
+            </div>
+            <div class="space-y-4">
+                <input type="text" id="username" placeholder="Preferred Name" class="w-full bg-[#181824] px-5 py-3 text-sm rounded-xl text-white outline-none border border-teal-950 focus:border-teal-500 transition-colors">
+                <input type="email" id="useremail" placeholder="Email Address" class="w-full bg-[#181824] px-5 py-3 text-sm rounded-xl text-white outline-none border border-teal-950 focus:border-teal-500 transition-colors">
+            </div>
+            <button onclick="authenticateUser()" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 rounded-xl transition-all shadow-lg shadow-teal-950 cursor-pointer">
+                Access Platform Terminal
+            </button>
+        </div>
+    </div>
+
+    <div id="settings-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-100 flex items-center justify-center p-4 hidden opacity-0 transition-opacity duration-300">
+        <div class="max-w-sm w-full bg-[#12121A] border border-teal-900/60 p-6 rounded-2xl shadow-2xl space-y-6">
+            <div class="flex justify-between items-center border-b border-gray-800 pb-3">
+                <h3 class="text-lg font-bold text-teal-400 flex items-center gap-2">⚙️ Account Settings</h3>
+                <button onclick="toggleSettingsModal(false)" class="text-gray-500 hover:text-white text-xl cursor-pointer">✕</button>
+            </div>
+            <div class="space-y-3 text-sm">
+                <div>
+                    <p class="text-xs text-gray-500 font-bold uppercase tracking-wider">Active Name</p>
+                    <p id="settings-name-display" class="text-white font-medium bg-[#181824] p-2 rounded-lg mt-1 border border-teal-950"></p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500 font-bold uppercase tracking-wider">Registered Email</p>
+                    <p id="settings-email-display" class="text-white font-medium bg-[#181824] p-2 rounded-lg mt-1 border border-teal-950"></p>
+                </div>
+            </div>
+            <div class="pt-2 space-y-2">
+                <button onclick="toggleSettingsModal(false)" class="w-full bg-[#181824] hover:bg-[#202030] text-gray-300 font-semibold py-2.5 rounded-xl border border-teal-950 transition-colors cursor-pointer">Close Settings</button>
+                <button onclick="logOut()" class="w-full bg-red-950/40 hover:bg-red-900/40 text-red-400 font-semibold py-2.5 rounded-xl border border-red-900/30 transition-colors cursor-pointer">Log Out of Account</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="sidebar" class="fixed top-0 left-0 h-full w-1/5 bg-[#12121A] border-r border-teal-900/40 z-50 transform -translate-x-full transition-transform duration-300 ease-in-out p-6 flex flex-col justify-between">
+        <div class="space-y-2">
+            <button onclick="setMode('Lesson')" class="w-full text-left p-3 rounded-xl hover:bg-teal-950/40 border border-transparent hover:border-teal-800/30 text-teal-400 font-semibold flex items-center gap-3 cursor-pointer">➕ New Chat (Lesson)</button>
+            <button onclick="setMode('Theory')" class="w-full text-left p-3 rounded-xl hover:bg-teal-950/40 border border-transparent hover:border-teal-800/30 text-teal-400 font-semibold flex items-center gap-3 cursor-pointer">📝 Theory Exam Practice</button>
+            <button onclick="setMode('MCQ')" class="w-full text-left p-3 rounded-xl hover:bg-teal-950/40 border border-transparent hover:border-teal-800/30 text-teal-400 font-semibold flex items-center gap-3 cursor-pointer">🔢 MCQ Paper Practice</button>
+        </div>
+
+        <div class="border-t border-gray-800 pt-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-teal-600 flex items-center justify-center font-bold text-white uppercase" id="avatar">S</div>
+                <div>
+                    <p class="font-bold text-sm text-white" id="display-name">Scholar</p>
+                    <p class="text-xs text-gray-500">Student Account</p>
+                </div>
+            </div>
+            <button class="text-gray-400 hover:text-teal-400 text-xl cursor-pointer" onclick="toggleSettingsModal(true)">⚙️</button>
+        </div>
+    </div>
+
+    <div class="flex-1 flex flex-col h-full relative">
+        
+        <header class="w-full p-4 flex items-center justify-between border-b border-gray-900 bg-[#0B0B0F]">
+            <div class="flex items-center gap-4">
+                <button onclick="toggleSidebar(event)" class="text-2xl text-teal-500 hover:text-teal-400 focus:outline-none cursor-pointer p-2 rounded-lg hover:bg-teal-950/20">☰</button>
+                <span class="text-2xl font-black tracking-wider text-teal-500">EDU AI</span>
+                <span id="mode-badge" class="text-xs font-bold uppercase tracking-widest px-2.5 py-1 rounded bg-teal-950/60 text-teal-400 border border-teal-900/50">Lesson Mode</span>
+            </div>
+            
+            <div class="flex gap-3 max-w-2xl">
+               <select id="syllabus" class="bg-[#12121A] text-xs text-gray-300 px-4 py-2 capsule border border-teal-900/60 focus:border-teal-500 outline-none cursor-pointer max-w-[260px]">
+    <!-- NEW: Primary Education – All Countries (A–Z) -->
+    <optgroup label="🌱 Primary Education – Global">
+        <option value="Algeria Primary Education">Algeria – Primary</option>
+        <option value="Angola Primary Education">Angola – Primary</option>
+        <option value="Argentina Primary Education">Argentina – Primary</option>
+        <option value="Australia Primary Education">Australia – Primary</option>
+        <option value="Bangladesh Primary Education">Bangladesh – Primary</option>
+        <option value="Brazil Primary Education">Brazil – Primary</option>
+        <option value="Canada Primary Education">Canada – Primary</option>
+        <option value="China Primary Education">China – Primary</option>
+        <option value="Egypt Primary Education">Egypt – Primary</option>
+        <option value="France Primary Education">France – Primary</option>
+        <option value="Germany Primary Education">Germany – Primary</option>
+        <option value="India Primary Education">India – Primary</option>
+        <option value="Indonesia Primary Education">Indonesia – Primary</option>
+        <option value="Iran Primary Education">Iran – Primary</option>
+        <option value="Iraq Primary Education">Iraq – Primary</option>
+        <option value="Italy Primary Education">Italy – Primary</option>
+        <option value="Japan Primary Education">Japan – Primary</option>
+        <option value="Kenya Primary Education">Kenya – Primary</option>
+        <option value="Malaysia Primary Education">Malaysia – Primary</option>
+        <option value="Mexico Primary Education">Mexico – Primary</option>
+        <option value="Nigeria Primary Education">Nigeria – Primary</option>
+        <option value="Pakistan Primary Education">Pakistan – Primary</option>
+        <option value="Philippines Primary Education">Philippines – Primary</option>
+        <option value="Russia Primary Education">Russia – Primary</option>
+        <option value="Saudi Arabia Primary Education">Saudi Arabia – Primary</option>
+        <option value="South Africa Primary Education">South Africa – Primary</option>
+        <option value="South Korea Primary Education">South Korea – Primary</option>
+        <option value="Spain Primary Education">Spain – Primary</option>
+        <option value="Sweden Primary Education">Sweden – Primary</option>
+        <option value="Turkey Primary Education">Turkey – Primary</option>
+        <option value="United Arab Emirates Primary">UAE – Primary</option>
+        <option value="United Kingdom Primary Education">UK – Primary</option>
+        <option value="United States Primary Education">USA – Primary</option>
+        <option value="Vietnam Primary Education">Vietnam – Primary</option>
+        <!-- Add more countries as needed, up to 96+ -->
+    </optgroup>
+
+    <!-- ORIGINAL optgroups (unchanged) -->
+    <optgroup label="🌍 International Frameworks">
+        <option value="Cambridge O-Level / IGCSE" selected>Cambridge O-Level / IGCSE</option>
+        <option value="Cambridge AS & A-Levels">Cambridge AS & A-Levels</option>
+        <option value="Pearson Edexcel International GCSE">Pearson Edexcel International GCSE</option>
+        <option value="International Baccalaureate (IB) DP">International Baccalaureate (IB) DP</option>
+    </optgroup>
+    <optgroup label="🇵🇰 Pakistan National Boards">
+        <option value="Federal Board (FBISE) Matriculation">Federal Board (FBISE) Matric</option>
+        <option value="Federal Board (FBISE) Intermediate (FSc/ICS)">Federal Board (FBISE) Inter</option>
+        <option value="Punjab Board Matric & Intermediate">Punjab Board (BISE) Stream</option>
+        <option value="Sindh Board Matric & Intermediate">Sindh Board (BIEK) Stream</option>
+        <option value="KPK Board Matric & Intermediate">KPK Board Stream</option>
+        <option value="Balochistan Board Matric & Intermediate">Balochistan Board Stream</option>
+        <option value="Pakistan MDCAT Entry Prep">Pakistan MDCAT Exam Prep</option>
+        <option value="Pakistan ECAT Entry Prep">Pakistan ECAT Exam Prep</option>
+    </optgroup>
+    <optgroup label="🇮🇳 India National Boards">
+        <option value="India CBSE Class 1-5 Primary">India CBSE Class 1-5 Primary</option>
+        <option value="India CBSE Class 6-10 Secondary">India CBSE Class 6-10 Secondary</option>
+        <option value="India CBSE Class 11-12 Higher">India CBSE Class 11-12 Higher</option>
+        <option value="India ICSE / ISC Board Matrix">India ICSE / ISC Boards</option>
+        <option value="India NEET Medical Exam Prep">India NEET Exam Prep</option>
+        <option value="India JEE Main & Advanced Prep">India JEE Main / Advanced</option>
+    </optgroup>
+    <optgroup label="🇺🇸 United States & Canada">
+        <option value="US Common Core Elementary School">US Elementary (K-5)</option>
+        <option value="US Common Core Middle School">US Middle School (6-8)</option>
+        <option value="US Common Core High School">US High School (9-12)</option>
+        <option value="US Advanced Placement (AP) Streams">US Advanced Placement (AP)</option>
+        <option value="Canada K-12 Provincial Framework">Canada Provincial K-12</option>
+    </optgroup>
+    <optgroup label="🇬🇧 United Kingdom Domestic">
+        <option value="UK National Curriculum GCSE">UK Domestic GCSE Scheme</option>
+        <option value="UK National Curriculum A-Levels">UK Domestic A-Levels</option>
+        <option value="Scottish Highers & Advanced Framework">Scottish Highers Framework</option>
+    </optgroup>
+    <optgroup label="🇦🇺 Oceania & East Asia">
+        <option value="Australia ACARA K-12 Curriculum">Australia ACARA Framework</option>
+        <option value="Singapore GCE O-Level / A-Level">Singapore GCE O/A Levels</option>
+        <option value="China National Gaokao Exam Track">China National Gaokao Prep</option>
+    </optgroup>
+    <optgroup label="🕌 Middle East & Africa">
+        <option value="Saudi Arabia Ministry Curriculum">Saudi Arabia Ministry Track</option>
+        <option value="UAE Ministry of Education (MOE) Stream">UAE MOE School Stream</option>
+        <option value="Egypt National Thanaweya Amma Prep">Egypt Thanaweya Track</option>
+        <option value="South Africa CAPS National Scheme">South Africa CAPS Scheme</option>
+        <option value="Nigeria WASSEC West African Exam Track">West African WASSEC Track</option>
+    </optgroup>
+</select>
+
+
+
+                <select id="language" class="bg-[#12121A] text-xs text-gray-300 px-4 py-2 capsule border border-teal-900/60 focus:border-teal-500 outline-none cursor-pointer max-w-[180px]">
+                    <!-- Primary Working Tongues -->
+                    <optgroup label="🗣️ Primary Working Tongues">
+                        <option value="English" selected>English</option>
+                        <option value="Urdu">Urdu (اردو)</option>
+                        <option value="Spanish">Spanish (Español)</option>
+                        <option value="Arabic">Arabic (العربية)</option>
+                        <option value="French">French (Français)</option>
+                        <option value="Mandarin Chinese">Chinese (中文)</option>
+                        <option value="Hindi">Hindi (हिन्दी)</option>
+                    </optgroup>
+                    <optgroup label="🌍 Sovereign National Languages">
+                        <option value="Afrikaans">Afrikaans</option>
+                        <option value="Albanian">Albanian (Shqip)</option>
+                        <option value="Amharic">Amharic (አማርኛ)</option>
+                        <option value="Armenian">Armenian (Հայերեն)</option>
+                        <option value="Assamese">Assamese (অসমীয়া)</option>
+                        <option value="Azerbaijani">Azerbaijani (Azərbaycanca)</option>
+                        <option value="Belarusian">Belarusian (Беларуская)</option>
+                        <option value="Bengali">Bengali (বাংলা)</option>
+                        <option value="Bosnian">Bosnian (Bosanski)</option>
+                        <option value="Bulgarian">Bulgarian (Български)</option>
+                        <option value="Burmese">Burmese (မြန်မာဘာသာ)</option>
+                        <option value="Catalan">Catalan (Català)</option>
+                        <option value="Chichewa">Chichewa</option>
+                        <option value="Croatian">Croatian (Hrvatski)</option>
+                        <option value="Czech">Czech (Čeština)</option>
+                        <option value="Danish">Danish (Dansk)</option>
+                        <option value="Dutch">Dutch (Nederlands)</option>
+                        <option value="Estonian">Estonian (Eesti)</option>
+                        <option value="Fijian">Fijian</option>
+                        <option value="Filipino">Filipino (Tagalog)</option>
+                        <option value="Finnish">Finnish (Suomi)</option>
+                        <option value="Georgian">Georgian (ქართული)</option>
+                        <option value="German">German (Deutsch)</option>
+                        <option value="Greek">Greek (Ελληνικά)</option>
+                        <option value="Gujarati">Gujarati (ગુજરાતી)</option>
+                        <option value="Haitian Creole">Haitian Creole</option>
+                        <option value="Hausa">Hausa</option>
+                        <option value="Hebrew">Hebrew (עברית)</option>
+                        <option value="Hungarian">Hungarian (Magyar)</option>
+                        <option value="Icelandic">Icelandic (Íslenska)</option>
+                        <option value="Igbo">Igbo</option>
+                        <option value="Indonesian">Indonesian (Bahasa)</option>
+                        <option value="Irish">Irish (Gaeilge)</option>
+                        <option value="Italian">Italian (Italiano)</option>
+                        <option value="Japanese">Japanese (日本語)</option>
+                        <option value="Javanese">Javanese</option>
+                        <option value="Kannada">Kannada (ಕನ್ನಡ)</option>
+                        <option value="Kazakh">Kazakh (Қазақша)</option>
+                        <option value="Khmer">Khmer (ភាសាខ្មែ
+                        <option value="Kinyarwanda">Kinyarwanda</option>
+                        <option value="Korean">Korean (한국어)</option>
+                        <option value="Kurdish">Kurdish (كوردی)</option>
+                        <option value="Kyrgyz">Kyrgyz (Кыргызча)</option>
+                        <option value="Lao">Lao (ພາສາລາວ)</option>
+                        <option value="Latvian">Latvian (Latviešu)</option>
+                        <option value="Lithuanian">Lithuanian (Lietuvių)</option>
+                        <option value="Luxembourgish">Luxembourgish</option>
+                        <option value="Macedonian">Macedonian (Македонски)</option>
+                        <option value="Malagasy">Malagasy</option>
+                        <option value="Malay">Malay (Bahasa Melayu)</option>
+                        <option value="Malayalam">Malayalam (മലയാളം)</option>
+                        <option value="Maltese">Maltese (Malti)</option>
+                        <option value="Maori">Maori</option>
+                        <option value="Marathi">Marathi (मराठी)</option>
+                        <option value="Mongolian">Mongolian (Монгол)</option>
+                        <option value="Montenegrin">Montenegrin</option>
+                        <option value="Nepali">Nepali (नेपाली)</option>
+                        <option value="Norwegian">Norwegian (Norsk)</option>
+                        <option value="Odia">Odia (ଓଡ଼ିଆ)</option>
+                        <option value="Pashto">Pashto (پښتو)</option>
+                        <option value="Persian">Persian (فارسی)</option>
+                        <option value="Polish">Polish (Polski)</option>
+                        <option value="Portuguese">Portuguese (Português)</option>
+                        <option value="Punjabi">Punjabi (ਪੰਜਾਬੀ)</option>
+                        <option value="Romanian">Romanian (Română)</option>
+                        <option value="Russian">Russian (Русский)</option>
+                        <option value="Samoan">Samoan</option>
+                        <option value="Serbian">Serbian (Српски)</option>
+                        <option value="Shona">Shona</option>
+                        <option value="Sindhi">Sindhi (سنڌي)</option>
+                        <option value="Sinhala">Sinhala (සිංහල)</option>
+                        <option value="Slovak">Slovak (Slovenčina)</option>
+                        <option value="Slovenian">Slovenian (Slovenščina)</option>
+                        <option value="Somali">Somali (Soomaali)</option>
+                        <option value="Sotho">Sotho</option>
+                        <option value="Swahili">Swahili (Kiswahili)</option>
+                        <option value="Swati">Swati</option>
+                        <option value="Swedish">Swedish (Svenska)</option>
+                        <option value="Tajik">Tajik (Тоҷикӣ)</option>
+                        <option value="Tamil">Tamil (தமிழ்)</option>
+                        <option value="Telugu">Telugu (తెలుగు)</option>
+                        <option value="Thai">Thai (ภาษาไทย)</option>
+                        <option value="Tigrinya">Tigrinya</option>
+                        <option value="Tongan">Tongan</option>
+                        <option value="Tsonga">Tsonga</option>
+                        <option value="Tswana">Tswana</option>
+                        <option value="Turkish">Turkish (Türkçe)</option>
+                        <option value="Turkmen">Turkmen (Türkmençe)</option>
+                        <option value="Ukrainian">Ukrainian (Українська)</option>
+                        <option value="Uzbek">Uzbek (Oʻzbekcha)</option>
+                        <option value="Venda">Venda</option>
+                        <option value="Vietnamese">Vietnamese (Tiếng Việt)</option>
+                        <option value="Xhosa">Xhosa (isiXhosa)</option>
+                        <option value="Yoruba">Yoruba</option>
+                        <option value="Zulu">Zulu (isiZulu)</option>
+                    </optgroup>
+                </select>
+            </div>
+        </header>
+
+        <main class="flex-1 overflow-y-auto p-8 max-w-4xl w-full mx-auto space-y-6 pb-32" id="workspace" onclick="closeSidebarIfOpen()">
+            <div class="text-center mt-20 text-gray-600">
+                <h2 class="text-3xl font-bold text-teal-800/40 mb-2">Universal Learning Matrix Operational</h2>
+                <p class="text-sm">Select your targeted national curriculum and mode to begin.</p>
+            </div>
+        </main>
+
+        <footer class="absolute bottom-0 left-0 w-full p-6 bg-gradient-to-t from-[#0B0B0F] via-[#0B0B0F] to-transparent">
+            <div class="max-w-4xl w-full mx-auto bg-[#12121A] border border-teal-950 capsule p-2 flex items-center gap-3 shadow-2xl">
+                <input type="file" id="file-uploader" class="hidden" onchange="handleFileSelected(this)">
+                <button onclick="document.getElementById('file-uploader').click()" class="text-xl text-gray-500 hover:text-teal-400 ml-2 cursor-pointer transition-colors">➕</button>
+                <button onclick="alert('Camera capture frame online.')" class="text-xl text-gray-500 hover:text-teal-400 cursor-pointer transition-colors">📸</button>
+                <input type="text" id="prompt-input" placeholder="Ask anything to build a comprehensive master lesson..." class="flex-1 bg-transparent py-2 pl-2 text-sm text-white outline-none">
+                <button onclick="sendQuery()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold px-6 py-2 capsule text-sm transition-colors cursor-pointer">Send</button>
+            </div>
+            <div id="file-status" class="max-w-4xl mx-auto text-xs text-teal-500 mt-2 pl-6 hidden"></div>
+        </footer>
+    </div>
+
+    <script>
+        let currentMode = "Lesson";
+        let activeQuestionContext = ""; 
+
+        function authenticateUser() {
+            const nameInput = document.getElementById('username').value;
+            const name = nameInput.trim ? nameInput.trim() : nameInput;
+            const email = document.getElementById('useremail').value;
+            if(!name || !email) { alert("Please complete your credentials."); return; }
+            document.getElementById('display-name').innerText = name;
+            document.getElementById('avatar').innerText = name.charAt(0);
+            
+            const loginScreen = document.getElementById('login-screen');
+            loginScreen.classList.add('opacity-0', 'pointer-events-none');
+        }
+
+        function logOut() {
+            document.getElementById('settings-modal').classList.add('hidden');
+            
+            const loginScreen = document.getElementById('login-screen');
+            loginScreen.classList.remove('opacity-0', 'pointer-events-none');
+            
+            document.getElementById('username').value = "";
+            document.getElementById('useremail').value = "";
+        }
+
+        function toggleSettingsModal(open) {
+            const modal = document.getElementById('settings-modal');
+            if (open) {
+                document.getElementById('settings-name-display').innerText = document.getElementById('display-name').innerText;
+                document.getElementById('settings-email-display').innerText = document.getElementById('useremail').value;
+                modal.classList.remove('hidden');
+                setTimeout(() => modal.classList.add('opacity-100'), 10);
+            } else {
+                modal.classList.remove('opacity-100');
+                setTimeout(() => modal.classList.add('hidden'), 300);
+            }
+            closeSidebarIfOpen();
+        }
+
+        function toggleSidebar(event) { event.stopPropagation(); document.getElementById('sidebar').classList.toggle('-translate-x-full'); }
+        function closeSidebarIfOpen() { document.getElementById('sidebar').classList.add('-translate-x-full'); }
+        
+        function setMode(mode) {
+            currentMode = mode;
+            const badge = document.getElementById('mode-badge');
+            const inputField = document.getElementById('prompt-input');
+            activeQuestionContext = ""; 
+            
+            if (mode === "Theory") {
+                badge.innerText = "Theory Quiz Mode";
+                badge.className = "text-xs font-bold uppercase tracking-widest px-2.5 py-1 rounded bg-amber-950/60 text-amber-400 border border-amber-900/50";
+                inputField.placeholder = "Enter a specific topic to generate an official theory question...";
+            } else if (mode === "MCQ") {
+                badge.innerText = "MCQ Quiz Mode";
+                badge.className = "text-xs font-bold uppercase tracking-widest px-2.5 py-1 rounded bg-purple-950/60 text-purple-400 border border-purple-900/50";
+                inputField.placeholder = "Enter a specific topic to generate a multiple-choice question...";
+            } else {
+                badge.innerText = "Lesson Mode";
+                badge.className = "text-xs font-bold uppercase tracking-widest px-2.5 py-1 rounded bg-teal-950/60 text-teal-400 border border-teal-900/50";
+                inputField.placeholder = "Ask anything to build a comprehensive master lesson...";
+            }
+            closeSidebarIfOpen();
+        }
+
+        document.getElementById('prompt-input').addEventListener('keypress', function(e) { if (e.key === 'Enter') sendQuery(); });
+
+        function handleFileSelected(input) {
+            const fileStatus = document.getElementById('file-status');
+            if (input.files.length > 0) {
+                fileStatus.innerText = `📎 File selected: ${input.files[0].name}`;
+                fileStatus.classList.remove('hidden');
+            }
+        }
+
+        async function sendQuery() {
+            const text = document.getElementById('prompt-input').value;
+            const name = document.getElementById('display-name').innerText;
+            const email = document.getElementById('useremail').value;
+            const syllabus = document.getElementById('syllabus').value;
+            const language = document.getElementById('language').value;
+            const workspace = document.getElementById('workspace');
+
+            if (!text.trim()) return;
+
+            workspace.innerHTML = `<div class="text-teal-500 font-bold animate-pulse">🤖 Initializing Exam Matrix...</div>`;
+            document.getElementById('prompt-input').value = "";
+            document.getElementById('file-status').classList.add('hidden');
+
+            let isAnsweringActiveQuestion = (activeQuestionContext !== "");
+            let adjustedText = text;
+            
+            if ((currentMode === "Theory" || currentMode === "MCQ") && isAnsweringActiveQuestion) {
+                adjustedText = `CONTEXT_QUESTION: ${activeQuestionContext} \nSTUDENT_SUBMISSION: ${text}`;
+            }
+
+            try {
+                // Use localhost for local testing; change to deployed URL later
+                const response = await fetch('http://localhost:8000/api/process', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, mode: currentMode, syllabus, language, text: adjustedText })
+                });
+                
+                if (!response.ok) {
+                    const errorDetail = await response.json().catch(() => ({}));
+                    throw new Error(errorDetail.detail || `HTTP failure response signature: ${response.status}`);
+                }
+
+                const data = await response.json();
+                if (!data || !data.output) {
+                    throw new Error("Empty execution packet signature compiled by host node.");
+                }
+                
+                workspace.innerHTML = `<div class="prose prose-invert max-w-none text-gray-300 space-y-4">${marked.parse(data.output)}</div>`;
+                
+                if ((currentMode === "Theory" || currentMode === "MCQ") && !isAnsweringActiveQuestion) {
+                    activeQuestionContext = data.generated_question_text || data.output;
+                    document.getElementById('prompt-input').placeholder = currentMode === "MCQ" 
+                        ? "Type your selected option letter (e.g. A, B, C, D)..." 
+                        : "Type your comprehensive answer here and press Send...";
+                } else {
+                    activeQuestionContext = "";
+                    setMode(currentMode); 
+                }
+            } catch (error) {
+                console.error("Matrix Network Transmission Interrupted:", error);
+                workspace.innerHTML = `
+                    <div class="text-red-500 font-bold space-y-1">
+                        <p>❌ Node Communication Failure</p>
+                        <p class="text-xs text-gray-500 font-mono font-normal">Reason: ${error.message}</p>
+                    </div>`;
+            }
+        }
+    </script>
+</body>
+</html>
